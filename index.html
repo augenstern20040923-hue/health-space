@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title>我的健康空间</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f2f2f7; --card:#ffffff; --card2:#f2f2f7; --ink:#1c1c1e; --ink2:#6e6e73; --line:#e5e5ea;
+  --green:#248a3d; --green-bg:#e6f4ea; --orange:#b25e09; --orange-bg:#fdf0e2; --red:#c81e1e; --red-bg:#fdecec;
+  --sleep:#4b4ac8; --sleep-bg:#ececff; --move:#e5283d; --teal:#0f766e;
+  --shadow:0 0 0 1px oklch(0 0 0 / 0.06),0 1px 2px -1px oklch(0 0 0 / 0.06),0 2px 4px 0 oklch(0 0 0 / 0.04);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#000000; --card:#1c1c1e; --card2:#2c2c2e; --ink:#f5f5f7; --ink2:#a1a1a6; --line:#38383a;
+  --green:#30d158; --green-bg:#12351f; --orange:#ff9f0a; --orange-bg:#3a2a10; --red:#ff453a; --red-bg:#3d1714;
+  --sleep:#a5a3ff; --sleep-bg:#25244d; --move:#ff6482; --teal:#5eead4; --shadow:0 0 0 1px oklch(1 0 0 / 0.08); }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.45}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px 40px}
+/* 分区导航：轨道采样后面的页面，透镜里的字单独做光学放大。 */
+.nav {
+  --rail-solid: #e5e9ef;
+  --rail-tint: rgba(239, 243, 249, .55);
+  --rail-edge: rgba(102, 119, 141, .25);
+  --rail-light: rgba(255, 255, 255, .76);
+  --rail-shade: rgba(38, 51, 72, .11);
+  --rail-wash: linear-gradient(106deg, rgba(159, 191, 226, .20), transparent 43%, rgba(215, 201, 225, .14));
+  --glass-fill: linear-gradient(156deg, rgba(255, 255, 255, .84), rgba(251, 254, 255, .34) 43%, rgba(191, 210, 230, .22) 76%, rgba(247, 254, 255, .61));
+  --glass-light: rgba(255, 255, 255, .97);
+  --glass-lower: rgba(119, 148, 177, .45);
+  --glass-caustic: rgba(249, 255, 255, .90);
+  --glass-drop: rgba(41, 60, 83, .23);
+  --glass-ink: #182331;
+  --rail-ink: #505965;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 4px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  .nav {
+    --rail-solid: #252a32;
+    --rail-tint: rgba(35, 40, 49, .64);
+    --rail-edge: rgba(205, 222, 244, .19);
+    --rail-light: rgba(239, 247, 255, .19);
+    --rail-shade: rgba(0, 0, 0, .38);
+    --rail-wash: linear-gradient(106deg, rgba(139, 175, 220, .12), transparent 45%, rgba(169, 145, 179, .08));
+    --glass-fill: linear-gradient(156deg, rgba(210, 230, 255, .24), rgba(190, 206, 229, .12) 45%, rgba(102, 127, 159, .20) 75%, rgba(211, 231, 255, .21));
+    --glass-light: rgba(240, 248, 255, .74);
+    --glass-lower: rgba(10, 17, 29, .65);
+    --glass-caustic: rgba(184, 221, 246, .44);
+    --glass-drop: rgba(0, 0, 0, .46);
+    --glass-ink: #f6faff;
+    --rail-ink: #c2c9d4;
+  }
+}
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--rail-edge);
+  border-radius: inherit;
+  background: var(--rail-wash), var(--rail-solid);
+  box-shadow: inset 0 1px 0 var(--rail-light), 0 3px 12px -3px var(--rail-shade);
+  pointer-events: none;
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .nav::before {
+    background: var(--rail-wash), var(--rail-tint);
+    -webkit-backdrop-filter: saturate(145%) blur(9px);
+    backdrop-filter: saturate(145%) blur(9px);
+  }
+}
+.nav-dock { position: sticky; top: 14px; z-index: 10; margin-bottom: 20px; }
+.nav-thumb {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  overflow: hidden;
+  border: 1px solid var(--rail-light);
+  border-radius: 999px;
+  background: var(--glass-fill);
+  box-shadow: inset 0 1.3px 1px var(--glass-light), inset 0 -1.5px 1.6px var(--glass-lower),
+    inset 1.2px 0 1px var(--glass-caustic), 0 2px 5px -1px var(--glass-drop);
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+.nav-shine {
+  position: absolute;
+  inset: 0 -24%;
+  background: radial-gradient(ellipse 38% 72% at 32% -8%, var(--glass-light), transparent 96%),
+    radial-gradient(ellipse 27% 22% at 65% 102%, var(--glass-caustic), transparent);
+}
+@supports ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
+  .nav-thumb::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(from -55deg, var(--glass-light), transparent 22%, var(--glass-caustic) 34%,
+      transparent 49%, var(--glass-light) 66%, transparent 82%, var(--glass-light));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+}
+.nav a {
+  grid-row: 1;
+  position: relative;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 1px 0;
+  transform: translateY(3px);
+  border-radius: 999px;
+  color: var(--rail-ink);
+  text-align: center;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  -webkit-user-drag: none;
+}
+.nav a:focus-visible, .nav-range-fallback:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+.nav .nav-optics {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-size: 15px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.nav-base-ink { fill: var(--rail-ink); }
+.nav-lens-ink { fill: var(--glass-ink); }
+.nav[data-glass] .nav-thumb { visibility: visible; }
+.nav[data-glass] .nav-optics { display: block; }
+.nav[data-glass] a { color: transparent; cursor: grab; }
+.nav[data-dragging] a { cursor: grabbing; }
+
+/* 脚本不可用时，原生滑块和可点击的分区链接各占一行。 */
+.nav:not([data-glass]) { row-gap: 2px; border-radius: 24px; }
+.nav:not([data-glass]) a { grid-row: 2; min-height: 30px; }
+.nav-range-fallback {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 29px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: pan-y pinch-zoom;
+  cursor: ew-resize;
+}
+.nav-range-fallback::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: calc(25% - 3px);
+  height: 29px;
+  border: 1px solid var(--rail-light);
+  border-radius: 999px;
+  background: var(--glass-fill);
+  box-shadow: inset 0 1px 1px var(--glass-light), 0 2px 4px var(--glass-drop);
+}
+.nav-range-fallback::-moz-range-thumb {
+  box-sizing: border-box;
+  width: calc(25% - 3px);
+  height: 29px;
+  border: 1px solid var(--rail-light);
+  border-radius: 999px;
+  background: var(--glass-fill);
+  box-shadow: inset 0 1px 1px var(--glass-light), 0 2px 4px var(--glass-drop);
+}
+.nav[data-glass] .nav-range-fallback { display: none; }
+.wrap:has(.nav:not([data-glass])) section { scroll-margin-top: 100px; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .nav::before { background: var(--rail-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .nav { --glass-fill: var(--card); }
+  .nav-thumb { outline: 1px solid var(--rail-ink); outline-offset: -1px; }
+  .nav-shine, .nav-thumb::after { display: none; }
+}
+@media (forced-colors: active) {
+  .nav::before { background: Canvas; border-color: ButtonText; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .nav[data-glass] .nav-optics, .nav[data-glass] .nav-thumb { display: none; }
+  .nav[data-glass] a { color: LinkText; }
+  .nav[data-glass] a[aria-current] { color: HighlightText; background: Highlight; forced-color-adjust: none; }
+  .nav-range-fallback { appearance: auto; -webkit-appearance: auto; }
+}
+section{scroll-margin-top:76px}
+/* head */
+.date{font-size:15px;color:var(--ink2);font-weight:600}
+h1{font-size:34px;line-height:1.15;margin:4px 0 6px;letter-spacing:-.02em;font-weight:800}
+.sub{font-size:17px;color:var(--ink2);margin:0}
+.sub strong{color:var(--ink)}
+/* summary */
+.summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:20px 0 8px}
+.sum{background:var(--card);border:1px solid transparent;border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+.ic{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.ic svg{width:20px;height:20px}
+.ic.sleep{background:var(--sleep-bg);color:var(--sleep)} .ic.act{background:var(--red-bg);color:var(--move)} .ic.rec{background:var(--green-bg);color:var(--green)}
+.sum .k{font-size:14px;color:var(--ink2);font-weight:600}
+.sum .v{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:2px 0}
+.sum .v small{font-size:15px;font-weight:600;color:var(--ink2)}
+.sum .d{font-size:14px;color:var(--ink2)}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;margin-top:8px}
+.pill.good{background:var(--green-bg);color:var(--green)} .pill.mid{background:var(--orange-bg);color:var(--orange)}
+/* sections */
+section{margin-top:28px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 12px}
+.sec-head h2{font-size:22px;margin:0;font-weight:800;letter-spacing:-.01em}
+.card{background:var(--card);border:1px solid transparent;border-radius:20px;padding:20px;box-shadow:var(--shadow);margin-bottom:12px}
+.big{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.big small{font-size:18px;color:var(--ink2);font-weight:600}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1;min-width:70px;background:var(--card2);border-radius:14px;padding:12px}
+.stat .sk{font-size:13px;color:var(--ink2);font-weight:600}
+.stat .sv{font-size:20px;font-weight:800;margin-top:2px}
+.stat .sv small{font-size:13px;color:var(--ink2);font-weight:600}
+.chart-box{width:100%} svg{display:block;width:100%;height:auto}
+.axis-label{font-size:12px;fill:var(--ink2)} .bar-label{font-size:12px;fill:var(--ink2);font-weight:500} .bar-value{font-size:12px;fill:var(--ink);font-weight:700}
+.bar-hit{cursor:pointer;transform-box:fill-box;transform-origin:50% 100%;transition:transform 150ms ease-out}
+.bar-hit:active{transform:scale(.96)}
+.night-title{display:flex;align-items:baseline;gap:10px;margin-top:16px}
+.nt-date{font-size:17px;font-weight:800} .nt-hours{font-size:15px;color:var(--ink2)}
+.night-detail{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.nd-item{background:var(--card2);border-radius:14px;padding:12px}
+.nd-k{font-size:13px;color:var(--ink2);font-weight:600}
+.nd-v{font-size:20px;font-weight:800;line-height:1.25}
+.nd-v small{font-size:13px;color:var(--ink2);font-weight:600}
+.night-note{font-size:15px;color:var(--ink2);margin:12px 0 0}
+/* signal */
+.signal{display:flex;gap:14px;align-items:flex-start;background:var(--green-bg);border-radius:20px;padding:18px 20px;margin-bottom:12px}
+.signal .ic{margin:0;flex:none;background:var(--card);color:var(--green)}
+.signal h3{margin:0 0 4px;font-size:17px}
+.signal p{margin:0;font-size:15px;color:var(--ink2)}
+/* metrics */
+.metric{padding:16px 0;border-bottom:1px solid var(--line)} .metric:last-child{border-bottom:none;padding-bottom:4px} .metric:first-child{padding-top:4px}
+.m-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.m-name{font-weight:700;font-size:16px} .m-now{font-size:24px;font-weight:800} .m-now small{font-size:14px;color:var(--ink2);font-weight:600}
+.m-status{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;margin-left:auto}
+.m-status.good{background:var(--green-bg);color:var(--green)} .m-status.mid{background:var(--orange-bg);color:var(--orange)}
+.range-track{position:relative;height:22px;margin-top:6px}
+.range-track .track{position:absolute;left:0;right:0;top:8px;height:6px;border-radius:3px;background:var(--card2)}
+.range-track .band{position:absolute;top:8px;height:6px;border-radius:3px;background:var(--green);opacity:.4}
+.range-track .mean-line{position:absolute;top:4px;width:2px;height:14px;background:var(--ink2);border-radius:1px}
+.range-track .now-dot{position:absolute;top:11px;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);background:var(--ink);border:2.5px solid var(--card)}
+.range-scale{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2)}
+/* workouts */
+.wtype{padding:14px 0;border-bottom:1px solid var(--line)} .wtype:last-child{border-bottom:none;padding-bottom:2px} .wtype:first-of-type{padding-top:2px}
+.wt-head{display:flex;justify-content:space-between;align-items:baseline}
+.wt-name{font-weight:700;font-size:16px} .wt-count{font-weight:800;font-size:19px} .wt-count small{font-size:13px;color:var(--ink2);font-weight:600}
+.wt-track{height:8px;border-radius:4px;background:var(--card2);margin-top:8px;overflow:hidden} .wt-fill{height:100%;border-radius:4px}
+/* actions */
+.fix{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid transparent;border-radius:20px;padding:18px 20px;box-shadow:var(--shadow);margin-bottom:12px}
+.fix .num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:16px}
+.fix h3{margin:0 0 2px;font-size:17px} .fix p{margin:0;font-size:15px;color:var(--ink2)}
+/* details / footer */
+details.more{background:var(--card);border:1px solid transparent;border-radius:20px;padding:6px 20px;box-shadow:var(--shadow)}
+details.more summary{cursor:pointer;font-weight:700;font-size:16px;padding:14px 0;list-style:none;-webkit-tap-highlight-color:transparent;transform-origin:left center;transition:transform 150ms ease-out}
+details.more summary:active{transform:scale(.96)}
+details.more summary::-webkit-details-marker{display:none}
+details.more ul{margin:0 0 16px;padding-left:20px;color:var(--ink2);font-size:15px}
+details.more li{margin-bottom:8px} details.more li strong{color:var(--ink)}
+footer{margin-top:20px;font-size:13px;color:var(--ink2);text-align:center;line-height:1.6}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px} .swatch{width:12px;height:12px;border-radius:3px;display:inline-block}
+@media(max-width:560px){ .summary{grid-template-columns:1fr 1fr} .summary .sum:last-child{grid-column:1/-1} .night-detail{grid-template-columns:1fr 1fr} h1{font-size:30px} .big{font-size:34px} }
+@media (prefers-reduced-motion: reduce){ *{scroll-behavior:auto!important} }
+html{scroll-behavior:smooth}
+/* 分区入场：首次出现按语义分组错开 100ms；减速模式下只保留透明度淡入，按压缩放照常保留 */
+header,.summary,#sleep,#activity,#recovery,#fixes,.wrap>section:not([id]),footer{animation-duration:300ms;animation-timing-function:ease-out;animation-fill-mode:both}
+.summary{animation-delay:100ms}
+#sleep{animation-delay:200ms}
+#activity{animation-delay:300ms}
+#recovery{animation-delay:400ms}
+#fixes{animation-delay:500ms}
+.wrap>section:not([id]),footer{animation-delay:600ms}
+@media (prefers-reduced-motion: no-preference){
+  header,.summary,#sleep,#activity,#recovery,#fixes,.wrap>section:not([id]),footer{animation-name:rise-in}
+  @keyframes rise-in{from{opacity:0;filter:blur(4px);transform:translateY(12px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+}
+@media (prefers-reduced-motion: reduce){
+  header,.summary,#sleep,#activity,#recovery,#fixes,.wrap>section:not([id]),footer{animation-name:fade-in}
+  @keyframes fade-in{from{opacity:0}to{opacity:1}}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+
+<div class="nav-dock">
+<nav class="nav" aria-label="分区">
+  <span class="nav-thumb" aria-hidden="true"><span class="nav-shine"></span></span>
+  <input class="nav-range-fallback" type="range" min="0" max="3" step="0.001" value="0" aria-label="分区滑块，依次为睡眠、活动、恢复、建议">
+  <svg class="nav-optics" aria-hidden="true" focusable="false">
+    <defs>
+      <g id="nav-lettering" text-anchor="middle" dominant-baseline="central"></g>
+      <mask id="nav-outside" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+        <rect width="100%" height="100%" fill="white"/>
+        <rect id="nav-mask-shape" fill="black"/>
+      </mask>
+      <clipPath id="nav-inside"><rect id="nav-lens-shape"/></clipPath>
+    </defs>
+    <use class="nav-base-ink" href="#nav-lettering" mask="url(#nav-outside)"/>
+    <g clip-path="url(#nav-inside)"><use class="nav-lens-ink" href="#nav-lettering"/></g>
+  </svg>
+  <a href="#sleep">睡眠</a><a href="#activity">活动</a><a href="#recovery">恢复</a><a href="#fixes">建议</a>
+</nav>
+</div>
+
+<header>
+  <div class="date">12月10日 周四 · 中午更新</div>
+  <h1>今日健康</h1>
+  <p class="sub">昨晚 <strong>02:26</strong> 才睡，只睡了 <strong>5 小时 32 分</strong>，但效率很高；昨天走了 <strong>3,157 步</strong>，比平常少；恢复只有手腕温度有新数据，正常。</p>
+</header>
+
+<div class="summary">
+  <div class="sum">
+    <div class="ic sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></div>
+    <div class="k">睡眠 · 昨晚</div><div class="v">5<small> 小时 </small>32<small> 分</small></div><div class="d">深睡 1 小时 05 分 · 效率 98.8%</div><span class="pill mid">偏晚偏短</span>
+  </div>
+  <div class="sum">
+    <div class="ic act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+    <div class="k">步数 · 昨天</div><div class="v">3,157</div><div class="d">2.19 公里 · 爬楼 3 层</div><span class="pill mid">低于平常</span>
+  </div>
+  <div class="sum">
+    <div class="ic rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3.4 1-4.5 2.5C10.9 4 9.3 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></svg></div>
+    <div class="k">手腕温度 · 昨晚</div><div class="v">35.47<small> ℃</small></div><div class="d">近几晚均值约 35.35℃ · 持平</div><span class="pill good">正常</span>
+  </div>
+</div>
+
+<!-- 睡眠 -->
+<section id="sleep">
+  <div class="sec-head"><h2>睡眠</h2><span class="pill mid">昨晚 · 偏晚偏短</span></div>
+  <div class="card">
+    <div class="big">5 <small>小时</small> 32 <small>分</small></div>
+    <div class="row" style="margin-top:16px">
+      <div class="stat"><div class="sk">入睡</div><div class="sv">02:26</div></div>
+      <div class="stat"><div class="sk">起床</div><div class="sv">08:02</div></div>
+      <div class="stat"><div class="sk">深睡</div><div class="sv">1<small> 小时 </small>05<small> 分</small></div></div>
+      <div class="stat"><div class="sk">效率</div><div class="sv">98.8<small>%</small></div></div>
+      <div class="stat"><div class="sk">夜里醒来</div><div class="sv">2<small> 次</small></div></div>
+    </div>
+    <p class="night-note">睡得偏晚、偏短，不过效率很高（98.8%），深睡也有 1 小时 05 分，够了。</p>
+  </div>
+  <div class="card">
+    <div class="night-title" style="margin-top:0"><span class="nt-date">每晚时长</span><span class="nt-hours">点柱子看详情</span></div>
+    <div class="chart-box" id="sleepBars" style="margin-top:10px"></div>
+    <div class="night-title"><span class="nt-date" id="ndDate">—</span><span class="nt-hours" id="ndHours">—</span></div>
+    <div class="night-detail" id="nightDetail"></div>
+  </div>
+  <div class="card">
+    <div class="night-title" style="margin-top:0"><span class="nt-date">作息时间带</span></div>
+    <div class="chart-box" id="sleepGantt" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- 活动 -->
+<section id="activity">
+  <div class="sec-head"><h2>活动</h2><span class="pill mid">12月9日 · 低于平常</span></div>
+  <div class="card">
+    <div class="big">3,157 <small>步</small></div>
+    <div class="row" style="margin-top:16px">
+      <div class="stat"><div class="sk">距离</div><div class="sv">2.19<small> 公里</small></div></div>
+      <div class="stat"><div class="sk">活动消耗</div><div class="sv">尚未同步</div></div>
+      <div class="stat"><div class="sk">锻炼</div><div class="sv">尚未同步</div></div>
+      <div class="stat"><div class="sk">站立</div><div class="sv">尚未同步</div></div>
+      <div class="stat"><div class="sk">爬楼</div><div class="sv">3<small> 层</small></div></div>
+    </div>
+    <p class="night-note">12月9日活动量一般，步数低于最近 7 天平均（约 4,926 步）；活动消耗、锻炼、站立还没同步。</p>
+  </div>
+  <div class="card">
+    <div class="night-title" style="margin-top:0"><span class="nt-date">每日步数</span><span class="nt-hours">目标 7,000</span></div>
+    <div class="chart-box" id="stepBars" style="margin-top:10px"></div>
+    <div class="legend"><span><span class="swatch" style="background:var(--green)"></span>≥ 7,000</span><span><span class="swatch" style="background:var(--teal)"></span>3,000–7,000</span><span><span class="swatch" style="background:var(--red)"></span>&lt; 3,000</span></div>
+  </div>
+  <div class="card">
+    <div class="night-title" style="margin-top:0"><span class="nt-date">运动记录</span><span class="nt-hours">8月1日 – 10月19日 · 共 63 次</span></div>
+    <div class="chart-box" id="workoutBars" style="margin-top:10px"></div>
+    <div class="wtype"><div class="wt-head"><span class="wt-name">传统力量训练</span><span class="wt-count">37 次</span></div><div class="wt-track"><div class="wt-fill" style="width:100%;background:var(--green)"></div></div></div>
+    <div class="wtype"><div class="wt-head"><span class="wt-name">步行</span><span class="wt-count">16 次</span></div><div class="wt-track"><div class="wt-fill" style="width:43%;background:var(--teal)"></div></div></div>
+    <div class="wtype"><div class="wt-head"><span class="wt-name">爬楼梯</span><span class="wt-count">10 次</span></div><div class="wt-track"><div class="wt-fill" style="width:27%;background:var(--orange)"></div></div></div>
+  </div>
+</section>
+
+<!-- 恢复 -->
+<section id="recovery">
+  <div class="sec-head"><h2>恢复</h2><span class="pill good">整体正常</span></div>
+  <div class="signal">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+    <div><h3>整体正常</h3><p>只有手腕温度一项有新数据且正常，其余指标尚未同步；没有多项同时偏离，不用担心感染或炎症信号；这不是医学诊断。</p></div>
+  </div>
+  <div class="card"><div id="metricList"></div></div>
+  <div class="card">
+    <div class="night-title" style="margin-top:0"><span class="nt-date">手腕温度</span><span class="nt-hours">昨晚 35.47℃</span></div>
+    <div class="chart-box" id="tempChart" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <div class="night-title" style="margin-top:0"><span class="nt-date">静息心率</span><span class="nt-hours">12月9日尚未同步 · 最近 12月8日 63 次/分</span></div>
+    <div class="chart-box" id="rhrChart" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- 建议 -->
+<section id="fixes">
+  <div class="sec-head"><h2>今天的建议</h2></div>
+  <div class="fix"><div class="num">1</div><div><h3>今晚早点睡</h3><p>昨晚 02:26 才睡、只睡了 5 小时 32 分；好在效率 98.8%、深睡够，今晚早点躺下补时长。</p></div></div>
+  <div class="fix"><div class="num">2</div><div><h3>白天多走动</h3><p>12月9日只走了 3,157 步，低于 7 日均值约 4,926 步；今天找机会多走走。</p></div></div>
+</section>
+
+<footer>Apple 健康 · 2026年10月26日 – 12月9日数据；睡眠截至 12月10日早上（12月9日夜），静息心率等部分恢复指标 12月9日尚未同步 · 12月10日中午更新</footer>
+</div>
+
+<script>
+/* Liquid Glass 分区导航 */
+(function () {
+  "use strict";
+  const nav = document.querySelector(".nav");
+  const thumb = nav.querySelector(".nav-thumb");
+  const shine = thumb.querySelector(".nav-shine");
+  const labels = nav.querySelector("#nav-lettering");
+  const cutouts = [nav.querySelector("#nav-lens-shape"), nav.querySelector("#nav-mask-shape")];
+  const lens = nav.querySelector(".nav-lens-ink");
+  const links = Array.from(nav.querySelectorAll("a[href^='#']"));
+  const sections = links.map(link => document.getElementById(link.hash.slice(1)));
+  if (links.length < 2 || sections.some(section => !section)) return;
+  const letters = links.map(link => {
+    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    text.textContent = link.textContent.trim();
+    labels.appendChild(text);
+    return text;
+  });
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const last = links.length - 1;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const spring = () => ({ value: 0, goal: 0, speed: 0 });
+  const travel = spring(), stretch = spring(), lift = spring();
+  const springs = [travel, stretch, lift];
+  const dragTune = [1020, 48], releaseTune = [310, 18];
+  const maxStretch = .30;
+  let rail, scrollHost, gesture, pending;
+  let selected = -1, blockedClickUntil = 0;
+  let raf = 0, frameGuard = 0, lastFrame = 0;
+  let scrollTrail = 0, lastScroll = -Infinity, lastSpy = -Infinity;
+
+  function draw() {
+    if (!rail) return;
+    const position = clamp(travel.value, -.17, last + .17);
+    const bulge = clamp(stretch.value, -.12, maxStretch);
+    const pressure = clamp(lift.value, -.15, 1.04);
+    const width = rail.tabWidth * (1 + bulge + .035 * pressure);
+    const height = rail.tabHeight * (1 + .18 * pressure - .26 * bulge);
+    const center = rail.first + rail.step * position;
+    const x = clamp(center - width / 2, -2, rail.width - width + 2);
+    const mid = x + width / 2, y = (rail.height - height) / 2;
+    const sx = (width / rail.tabWidth).toFixed(4), sy = (height / rail.tabHeight).toFixed(4);
+    thumb.style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) +
+      "px,0) scale(" + sx + "," + sy + ")";
+    const geometry = "translate(" + x.toFixed(2) + " " + y.toFixed(2) + ") scale(" + sx + " " + sy + ")";
+    for (const rect of cutouts) rect.setAttribute("transform", geometry);
+
+    const zoom = 1.09 + Math.max(0, pressure) * .085 + Math.max(0, bulge) * .075;
+    lens.setAttribute("transform", "translate(" + (mid * (1 - zoom)).toFixed(2) + " " +
+      ((rail.height / 2 + 3) * (1 - zoom)).toFixed(2) + ") scale(" + zoom.toFixed(4) + ")");
+    const directionalLight = clamp((gesture?.speed || travel.speed) * -.018, -.21, .21);
+    const light = mid / rail.width * .29 - .12 + directionalLight;
+    shine.style.transform = "translate3d(" + (light * rail.tabWidth).toFixed(2) + "px,0,0)";
+  }
+  function stop() {
+    if (raf) cancelAnimationFrame(raf);
+    clearTimeout(frameGuard);
+    raf = frameGuard = 0;
+  }
+  function snap() {
+    stop();
+    travel.value = travel.goal;
+    stretch.value = stretch.goal = lift.value = lift.goal = 0;
+    for (const body of springs) body.speed = 0;
+    draw();
+  }
+  function advance(body, stiffness, damping, dt) {
+    body.speed += (stiffness * (body.goal - body.value) - damping * body.speed) * dt;
+    body.value += body.speed * dt;
+  }
+  function frame(now) {
+    raf = 0;
+    const dt = clamp((now - lastFrame) / 1000, 0, .064);
+    lastFrame = now;
+    if (gesture) gesture.speed *= Math.exp(-9 * dt);
+    const dragging = gesture?.dragging;
+    const [stiffness, damping] = dragging ? dragTune : releaseTune;
+    const velocity = dragging ? Math.max(Math.abs(gesture.speed), Math.abs(travel.speed)) : Math.abs(travel.speed);
+    stretch.goal = Math.min(maxStretch, velocity * (dragging ? .045 : .026));
+    const steps = Math.max(1, Math.ceil(dt / .008)), h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      advance(travel, stiffness, damping, h);
+      advance(stretch, 370, 18, h);
+      advance(lift, 395, 20, h);
+    }
+    if (springs.every(body => Math.abs(body.goal - body.value) < .001 && Math.abs(body.speed) < .013) &&
+        (!dragging || Math.abs(gesture.speed) < .02)) {
+      for (const body of springs) { body.value = body.goal; body.speed = 0; }
+      stop();
+    } else {
+      raf = requestAnimationFrame(frame);
+    }
+    draw();
+  }
+  function recoverFrame() {
+    frameGuard = 0;
+    if (!raf || document.hidden) return;
+    const now = performance.now();
+    if (now - lastFrame > 95 && now - lastScroll > 120) {
+      cancelAnimationFrame(raf);
+      frame(now);
+    }
+    if (raf) frameGuard = setTimeout(recoverFrame, 125);
+  }
+  function animate() {
+    if (!rail) return;
+    if (motion.matches) { snap(); return; }
+    if (!raf) { lastFrame = performance.now(); raf = requestAnimationFrame(frame); }
+    if (!frameGuard && !document.hidden) frameGuard = setTimeout(recoverFrame, 125);
+  }
+  function mark(index) {
+    if (selected === index) return;
+    selected = index;
+    links.forEach((link, i) => {
+      if (i === index) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+  }
+  function aim(index) { mark(index); travel.goal = index; animate(); }
+  function measure() {
+    const box = nav.getBoundingClientRect();
+    const origin = box.left + nav.clientLeft;
+    const first = links[0].getBoundingClientRect(), end = links[last].getBoundingClientRect();
+    if (!first.width || !first.height) return;
+    const center = first.left - origin + first.width / 2;
+    rail = {
+      width: box.width - 2 * nav.clientLeft, height: box.height - 2 * nav.clientTop,
+      first: center, step: (end.left - origin + end.width / 2 - center) / last,
+      tabWidth: first.width, tabHeight: first.height
+    };
+    thumb.style.width = rail.tabWidth + "px";
+    thumb.style.height = rail.tabHeight + "px";
+    for (const rect of cutouts) {
+      rect.setAttribute("width", rail.tabWidth);
+      rect.setAttribute("height", rail.tabHeight);
+      rect.setAttribute("rx", rail.tabHeight / 2);
+    }
+    letters.forEach((text, i) => {
+      const rect = links[i].getBoundingClientRect();
+      text.setAttribute("x", rect.left - origin + rect.width / 2);
+      text.setAttribute("y", rail.height / 2 + 3);
+    });
+    draw();
+  }
+
+  function findScrollHost() {
+    for (let node = nav.parentElement; node && node !== document.body; node = node.parentElement) {
+      if (/(auto|scroll|overlay)/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight + 1) return node;
+    }
+    return null;
+  }
+  function viewportTop() {
+    return scrollHost ? scrollHost.getBoundingClientRect().top + scrollHost.clientTop : 0;
+  }
+  function pageIndex() {
+    const top = viewportTop(), height = scrollHost ? scrollHost.clientHeight : window.innerHeight;
+    const end = sections[last].getBoundingClientRect();
+    if (end.top <= top + height * .62 ||
+        (end.bottom <= top + height && sections[0].getBoundingClientRect().top < top)) return last;
+    const line = top + clamp(height * .28, 96, 180);
+    for (let i = last - 1; i > 0; i--) if (sections[i].getBoundingClientRect().top <= line) return i;
+    return 0;
+  }
+  function syncFromPage() {
+    if (pending || gesture) return;
+    const index = pageIndex();
+    if (index !== selected) aim(index);
+  }
+  function clearJump() {
+    if (pending) clearTimeout(pending.timer);
+    pending = null;
+  }
+  function scrollTarget(index) {
+    const scroller = scrollHost || document.scrollingElement || document.documentElement;
+    const section = sections[index], margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+    const goal = scroller.scrollTop + section.getBoundingClientRect().top - viewportTop() - margin;
+    return { scroller, y: clamp(goal, 0, Math.max(0, scroller.scrollHeight - scroller.clientHeight)) };
+  }
+  function scrollDirect(scroller, y, behavior) {
+    const surface = scroller === document.scrollingElement ? window : scroller;
+    try { surface.scrollTo({ top: y, behavior }); }
+    catch (_) { scroller.scrollTop = y; }
+  }
+  function ensureArrival(request) {
+    if (pending !== request) return;
+    const { scroller, y } = scrollTarget(request.index);
+    if (Math.abs(scroller.scrollTop - y) < 3 || request.corrections === 2) { clearJump(); return; }
+    request.corrections++;
+    scrollDirect(scroller, y, "instant");
+    clearTimeout(request.timer);
+    request.timer = setTimeout(() => ensureArrival(request), 300);
+  }
+  function beginScroll(request) {
+    if (pending !== request) return;
+    request.started = true;
+    const { scroller, y } = scrollTarget(request.index);
+    const start = scroller.scrollTop;
+    if (motion.matches || Math.abs(y - start) < 3) { ensureArrival(request); return; }
+    scrollDirect(scroller, y, "smooth");
+    request.timer = setTimeout(() => {
+      // 页面开始滚动后，让原生动画先完成，再核对标题的位置。
+      if (Math.abs(scroller.scrollTop - start) < 2) ensureArrival(request);
+      else request.timer = setTimeout(() => ensureArrival(request), 1050);
+    }, 190);
+  }
+  function jump(index) {
+    clearJump();
+    const request = { index, timer: 0, started: false, corrections: 0 };
+    pending = request;
+    aim(index);
+    const hash = links[index].hash;
+    if (location.hash !== hash) {
+      try { history.pushState(null, "", hash); }
+      catch (_) {
+        try { location.hash = hash; } catch (_) { /* 地址栏受限时仍可滚动正文。 */ }
+      }
+    }
+    // 等当前 touchend 结束，再操作正文的滚动容器。
+    request.timer = setTimeout(() => beginScroll(request), 0);
+  }
+  function onScroll(e) {
+    if (e.target !== document && e.target !== scrollHost) return;
+    lastScroll = performance.now();
+    if (lastScroll - lastSpy > 40) { lastSpy = lastScroll; syncFromPage(); }
+    clearTimeout(scrollTrail);
+    scrollTrail = setTimeout(syncFromPage, 120);
+  }
+  document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  document.addEventListener("scrollend", e => {
+    if (e.target !== document && e.target !== scrollHost) return;
+    if (pending?.started) ensureArrival(pending);
+    else syncFromPage();
+  }, { capture: true });
+  window.addEventListener("wheel", clearJump, { passive: true });
+  ["pointerdown", "touchstart"].forEach(type => document.addEventListener(type, e => {
+    if (!nav.contains(e.target)) clearJump();
+    if (type === "touchstart" && e.touches.length > 1) cancelGesture();
+  }, { passive: true }));
+
+  function localPosition(clientX) {
+    return (clientX - nav.getBoundingClientRect().left - nav.clientLeft - rail.first) / rail.step;
+  }
+  function begin(source, id, x, y, pointerType) {
+    if (!rail) return;
+    if (gesture) {
+      // 触屏常同时派发 Pointer 和 Touch，只保留同一次触摸。
+      if (source === "touch" && gesture.source === "pointer" && gesture.pointerType === "touch") {
+        gesture.source = source;
+        gesture.id = id;
+      }
+      return;
+    }
+    blockedClickUntil = 0;
+    const position = localPosition(x);
+    const offset = Math.abs(position - travel.value) * rail.step < rail.tabWidth / 2 ? travel.value - position : 0;
+    gesture = { source, id, pointerType, x, y, offset, dragging: false,
+      position: travel.value, lastX: x, time: performance.now(), speed: 0 };
+    lift.goal = 1;
+    animate();
+  }
+  function track(x, y) {
+    if (!gesture.dragging) {
+      const dx = Math.abs(x - gesture.x), dy = Math.abs(y - gesture.y);
+      if (Math.max(dx, dy) < 6) return false;
+      if (dy > dx) { cancelGesture(); return false; }
+      gesture.dragging = true;
+      clearJump();
+      nav.setAttribute("data-dragging", "");
+      if (gesture.source === "pointer") {
+        try { nav.setPointerCapture(gesture.id); } catch (_) { /* window 仍接收释放事件。 */ }
+      }
+    }
+    const now = performance.now(), raw = localPosition(x) + gesture.offset;
+    const clamped = clamp(raw, 0, last);
+    const position = clamped + clamp((raw - clamped) * .2, -.15, .15);
+    if (x !== gesture.lastX) {
+      const elapsed = Math.max(.01, (now - gesture.time) / 1000);
+      const rate = clamp((position - gesture.position) / elapsed, -18, 18);
+      gesture.speed = .34 * gesture.speed + .66 * rate;
+      gesture.position = position; gesture.time = now; gesture.lastX = x;
+    }
+    travel.goal = motion.matches ? clamped : position;
+    mark(Math.round(clamped));
+    // 原生触摸回调里也更新位置，高速拖动及丢帧时镜片仍贴近手指。
+    travel.value = clamp(travel.value, travel.goal - .10, travel.goal + .10);
+    if (!motion.matches) {
+      const pull = Math.min(maxStretch, Math.abs(gesture.speed) * .046);
+      stretch.value = Math.max(stretch.value, pull * .63);
+      lift.value = Math.max(lift.value, .67);
+      draw();
+    }
+    animate();
+    return true;
+  }
+  function closeGesture() {
+    gesture = null;
+    lift.goal = 0;
+    nav.removeAttribute("data-dragging");
+  }
+  function cancelGesture() {
+    if (!gesture) return;
+    blockedClickUntil = performance.now() + 420;
+    closeGesture();
+    clearJump();
+    aim(pageIndex());
+  }
+  function finish(x, y) {
+    if (x !== gesture.lastX) track(x, y);
+    if (!gesture) return false;
+    const moved = gesture.dragging;
+    if (moved) {
+      const age = (performance.now() - gesture.time) / 1000;
+      const inertia = gesture.speed * Math.exp(-age * 11);
+      travel.speed = clamp(inertia * .7 + travel.speed * .3, -6, 6);
+      stretch.speed -= 1.7;
+      blockedClickUntil = performance.now() + 420;
+    }
+    closeGesture();
+    if (moved) jump(selected);
+    else animate();
+    return moved;
+  }
+  function owns(source, id) { return gesture?.source === source && gesture.id === id; }
+  nav.addEventListener("pointerdown", e => {
+    if (e.isPrimary !== false && e.button === 0) begin("pointer", e.pointerId, e.clientX, e.clientY, e.pointerType);
+  });
+  window.addEventListener("pointermove", e => {
+    if (owns("pointer", e.pointerId)) track(e.clientX, e.clientY);
+  }, { passive: true });
+  window.addEventListener("pointerup", e => {
+    if (owns("pointer", e.pointerId)) finish(e.clientX, e.clientY);
+  });
+  window.addEventListener("pointercancel", e => {
+    if (owns("pointer", e.pointerId)) cancelGesture();
+  });
+  nav.addEventListener("lostpointercapture", e => {
+    if (e.target === nav && owns("pointer", e.pointerId)) cancelGesture();
+  });
+  nav.addEventListener("touchstart", e => {
+    const t = e.changedTouches[0];
+    if (t && e.touches.length === 1) begin("touch", t.identifier, t.clientX, t.clientY);
+  }, { passive: true });
+  nav.addEventListener("touchmove", e => {
+    const t = Array.from(e.changedTouches).find(touch => owns("touch", touch.identifier));
+    if (t && track(t.clientX, t.clientY) && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  nav.addEventListener("touchend", e => {
+    const t = Array.from(e.changedTouches).find(touch => owns("touch", touch.identifier));
+    if (t && finish(t.clientX, t.clientY) && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  nav.addEventListener("touchcancel", e => {
+    if (Array.from(e.changedTouches).some(t => owns("touch", t.identifier))) cancelGesture();
+  }, { passive: true });
+  nav.addEventListener("dragstart", e => e.preventDefault());
+  nav.addEventListener("click", e => {
+    if (e.detail && performance.now() < blockedClickUntil) { e.preventDefault(); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    const index = links.indexOf(e.target.closest("a"));
+    if (index < 0) return;
+    e.preventDefault();
+    jump(index);
+  });
+  nav.addEventListener("keydown", e => {
+    const current = links.indexOf(e.target);
+    if (current < 0) return;
+    let index;
+    if (e.key === "Home") index = 0;
+    else if (e.key === "End") index = last;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight") index = clamp(current + (e.key === "ArrowRight" ? 1 : -1), 0, last);
+    else return;
+    e.preventDefault();
+    links[index].focus({ preventScroll: true });
+    jump(index);
+  });
+  window.addEventListener("blur", cancelGesture);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancelGesture();
+    else if (raf) animate();
+  });
+  function hashIndex() { return links.findIndex(link => link.hash === location.hash); }
+  window.addEventListener("hashchange", () => {
+    if (gesture) return;
+    const i = hashIndex();
+    if (i >= 0 && pending?.index !== i) jump(i);
+    else if (i < 0) { clearJump(); syncFromPage(); }
+  });
+  function resize() { scrollHost = findScrollHost(); measure(); syncFromPage(); }
+  window.addEventListener("resize", resize);
+  window.addEventListener("pageshow", resize);
+  if (motion.addEventListener) motion.addEventListener("change", animate);
+  if ("ResizeObserver" in window) new ResizeObserver(measure).observe(nav);
+
+  scrollHost = findScrollHost();
+  const initial = hashIndex();
+  mark(initial < 0 ? pageIndex() : initial);
+  travel.value = travel.goal = selected;
+  nav.setAttribute("data-glass", "");
+  measure();
+  if (initial >= 0) window.addEventListener("load", () => jump(initial), { once: true });
+})();
+</script>
+<script>
+"use strict";
+var NS="http://www.w3.org/2000/svg";
+function el(t,a,p){var n=document.createElementNS(NS,t);for(var k in a)n.setAttribute(k,a[k]);if(p)p.appendChild(n);return n;}
+function txt(p,x,y,s,c,an){var t=el("text",{x:x,y:y,"class":c,"text-anchor":an||"middle"},p);t.textContent=s;return t;}
+var css=getComputedStyle(document.documentElement);
+function v(n){return css.getPropertyValue(n).trim();}
+var C={green:v("--green"),teal:v("--teal"),amber:v("--orange"),coral:v("--red"),ink:v("--ink"),ink2:v("--ink2"),ink3:v("--ink2"),line:v("--line"),night:v("--sleep"),panel2:v("--card2")};
+
+var nights=[
+{d:"10月26日夜",start:"01:55",end:"09:04",h:6.96,deep:69,eff:97.3,score:69,wakes:7,note:""},
+{d:"10月27日夜",start:"01:35",end:"07:58",h:6.32,deep:83,eff:98.8,score:63,wakes:2,note:"当天午睡 1.1 小时。"},
+{d:"10月28日夜",start:"01:50",end:"07:59",h:6.13,deep:83,eff:99.7,score:61,wakes:2,note:"效率 99.7%，睡得很踏实。"},
+{d:"10月29日夜",start:"03:15",end:"08:11",h:4.72,deep:68,eff:95.6,score:47,wakes:7,note:"这两周最短的一晚。"},
+{d:"10月30日夜",start:"02:19",end:"08:38",h:6.23,deep:72,eff:98.6,score:59,wakes:4,note:""},
+{d:"10月31日夜",start:"02:20",end:"08:50",h:6.38,deep:78,eff:98.2,score:63,wakes:2,note:""},
+{d:"11月1日夜",start:"02:47",end:"10:50",h:7.03,deep:79,eff:87.3,score:86,wakes:3,note:"睡得长，质量分也最高。"},
+{d:"11月2日夜",start:"02:16",end:"09:14",h:6.81,deep:60,eff:97.7,score:69,wakes:3,note:""},
+{d:"11月3日夜",start:"01:42",end:"09:45",h:7.06,deep:77,eff:87.7,score:82,wakes:8,note:"时长不错，夜里醒了 8 次。"},
+{d:"11月4日夜",start:"01:52",end:"09:02",h:6.10,deep:59,eff:85.1,score:41,wakes:6,note:"质量分最低的一晚。"},
+{d:"11月5日夜",missing:true,note:"没戴手表，没有记录。"},
+{d:"11月6日夜",start:"02:04",end:"08:48",h:6.57,deep:74,eff:97.4,score:63,wakes:5,note:""},
+{d:"11月7日夜",start:"05:40",end:"08:48",h:2.94,deep:13,eff:93.9,score:48,wakes:null,note:"明显缺觉的一晚。"},
+{d:"11月8日夜",incomplete:true,start:"07:14",end:"09:04",h:1.78,frag:"1 小时 47 分",note:"记录不完整，已剔除统计。"},
+{d:"11月9日夜",start:"02:12",end:"09:22",h:6.33,deep:51,eff:88.4,score:null,wakes:5,core:"3 小时 49 分",rem:"1 小时 40 分",deepCaption:"偏少",note:"深睡偏少，还是睡得晚。"},
+{d:"11月10日夜",start:"02:08",end:"08:28",h:6.25,deep:104,eff:98.8,score:null,wakes:5,core:"2 小时 40 分",rem:"1 小时 50 分",deepCaption:"较多",note:"深睡多，睡得沉。"},
+{d:"11月11日夜",start:"01:15",end:"08:02",h:6.62,deep:82,eff:97.4,score:null,wakes:3,core:"3 小时 26 分",rem:"1 小时 48 分",deepCaption:"",note:"比前两晚稍长。"},
+{d:"11月12日夜",start:"01:04",end:"08:06",h:6.87,deep:58,eff:97.8,score:null,wakes:2,core:"3 小时 27 分",rem:"2 小时 27 分",deepCaption:"偏少",note:"效率高，醒来次数少。"},
+{d:"11月13日夜",start:"01:26",end:"08:23",h:6.75,deep:87,eff:97.1,score:null,wakes:null,note:"按最新同步显示。"},
+{d:"11月14日夜",start:"01:38",end:"08:18",h:6.6,deep:78,eff:null,score:null,wakes:null,note:"按最新同步显示；次日午睡约 1 小时。"},
+{d:"11月15日夜",start:"01:31",end:"08:57",h:7.22,deep:64,eff:97.1,score:null,wakes:6,core:"3 小时 43 分",rem:"2 小时 26 分",deepCaption:"",note:"最近较长的一晚。"},
+{d:"11月16日夜",start:"01:05",end:"08:58",h:7.85,deep:56,eff:99.6,score:null,wakes:3,core:"4 小时 38 分",rem:"2 小时 18 分",deepCaption:"",note:"最近最长的一晚。"},
+{d:"11月17日夜",start:"03:06",end:"08:59",h:5.7,deep:null,eff:null,score:null,wakes:null,note:"短在入睡太晚，03:06 才睡。"},
+{d:"11月18日夜",start:"00:34",end:"07:30",h:6.73,deep:90,eff:97.1,score:69,wakes:3,core:"3 小时 30 分",rem:"1 小时 44 分",deepCaption:"",note:"苹果又把这晚改回完整版了：00:34–07:30、睡 6 小时 44 分、深睡 90 分钟；昨天同步到的 25 分钟片段作废，已按完整版计入。"},
+{d:"11月19日夜",start:"01:15",end:"08:29",h:7.13,deep:74,eff:null,score:null,wakes:null,note:"苹果又改回完整版了：睡 7 小时 8 分、深睡 74 分钟；之前一度被修正成只剩 2 小时 25 分的片段，那版作废。可能再变、不是最终版。"},
+{d:"11月20日夜",start:"02:00",end:"08:19",h:6.22,deep:77,eff:null,score:null,wakes:null,note:"同步修正：昨天报的 3 小时 43 分片段版已作废，最新同步恢复为完整版 02:00–08:19、睡 6 小时 13 分、深睡 77 分钟。可能再变、不是最终版。"},
+{d:"11月21日夜",start:"01:09",end:"08:23",h:7.2,deep:87,eff:null,score:null,wakes:null,note:"同步修正：昨天报的 4 小时 18 分片段版已作废，最新同步恢复为完整版 01:09–08:23、睡 7 小时 12 分、深睡 87 分钟。可能再变、不是最终版。"},
+{d:"11月22日夜",start:"01:28",end:"07:53",h:6.38,deep:67,eff:99.4,score:null,wakes:2,core:"3 小时 21 分",rem:"1 小时 55 分",deepCaption:"",note:"同步修正：昨天同步到的 3 小时 15 分片段版已作废，最新同步翻回完整版 01:28–07:53、睡 6 小时 23 分、深睡 67 分钟。可能再变、不是最终版。"},
+{d:"11月23日夜",start:"23:47",end:"06:59",h:6.93,deep:58,eff:null,score:null,wakes:null,note:"同步修正：之前报的 40 分钟片段已作废，苹果重新同步后翻回完整版 23:47–06:59、睡 6 小时 56 分、深睡 58 分钟，已按完整版计入。可能再变、不是最终版。"},
+{d:"11月24日夜",start:"01:07",end:"07:26",h:6.15,deep:58,eff:null,score:null,wakes:null,note:"同步修正：昨天报的只剩 1 小时 25 分钟片段已作废，最新同步翻回完整版 01:07–07:26、睡 6 小时 09 分、深睡 58 分钟，已按完整版计入。可能再变、不是最终版。"},
+{d:"11月25日夜",start:"04:47",end:"09:01",h:3.95,deep:27,eff:null,score:null,wakes:null,note:"同步修正：昨天报的睡 7 小时 23 分、深睡 72 分钟已作废，最新同步为 04:47–09:01、睡 3 小时 57 分、深睡 27 分钟。可能再变、不是最终版。"},
+{d:"11月26日夜",start:"02:59",end:"08:46",h:5.75,deep:96,eff:99.6,score:null,wakes:null,core:"2 小时 21 分",rem:"1 小时 48 分",deepCaption:"近期最好",note:"睡着 5 小时 45 分，低于近期完整夜晚平均约 6 小时 40 分，入睡又晚了（02:59）；但深睡 96 分钟是近期最好的一晚，效率 99.6%。苹果同步会反复修正，这晚数字仍可能再变。"},
+{d:"11月27日夜",start:"02:58",end:"08:29",h:5.38,deep:40,eff:97.6,score:null,wakes:3,core:"3 小时 10 分",rem:"1 小时 34 分",deepCaption:"偏少",note:"睡着 5 小时 23 分，比前 7 晚平均约 6 小时 46 分短了不少；深睡 40 分钟，也低于平均约 70 分钟。主要是入睡太晚（02:58）。苹果同步会反复修正，这晚数字仍可能再变。"},
+{d:"11月28日夜",start:"01:07",end:"09:07",h:7.87,deep:52,eff:98.4,score:null,wakes:3,core:"4 小时 27 分",rem:"2 小时 33 分",deepCaption:"略少",note:"睡着 7 小时 52 分，比过去一周平均约 6 小时 20 分明显更长；深睡 52 分钟，略低于一周平均约 67 分钟。入睡仍在凌晨 1 点以后（01:07）。REM 约 2 小时 33 分，效率 98.4%，夜里醒了 3 次。苹果同步会反复修正，这晚数字仍可能再变。"},
+{d:"12月7日夜",start:"02:37",end:"08:43",h:5.92,deep:73,eff:97.1,score:null,wakes:4,note:"睡得还算沉、效率高，但入睡太晚（02:37），睡着 5 小时 55 分，略低于最近 7 天平均约 6 小时。苹果同步会反复修正，这晚数字仍可能再变。"},
+{d:"12月9日夜",start:"02:26",end:"08:02",h:5.53,deep:65,eff:98.8,score:null,wakes:2,note:"睡得偏晚、偏短，但效率很高（98.8%），深睡 1 小时 05 分，够了。"}
+];
+function fmtH(h){var hh=Math.floor(h),mm=Math.round((h-hh)*60);return hh+" 小时 "+(mm?mm+" 分":"");}
+var selectedNight=nights.length-1;
+function renderSleepBars(){
+  var box=document.getElementById("sleepBars");box.innerHTML="";
+  var W=820,H=240,top=26,bottom=30,left=8,right=8,plotW=W-left-right,plotH=H-top-bottom,max=8;
+  var svg=el("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"每晚睡眠时长"},box);
+  var y7=top+plotH*(1-7/max);
+  el("line",{x1:left,x2:W-right,y1:y7,y2:y7,stroke:C.green,"stroke-width":1,"stroke-dasharray":"5 4",opacity:.7},svg);
+  txt(svg,left+2,y7-5,"7 小时","axis-label","start");
+  var n=nights.length,slot=plotW/n,bw=Math.min(38,slot*0.62);
+  nights.forEach(function(nt,i){
+    var cx=left+slot*i+slot/2;
+    if(nt.missing){el("line",{x1:cx-bw/2,x2:cx+bw/2,y1:top+plotH,y2:top+plotH,stroke:C.ink3,"stroke-width":2},svg);txt(svg,cx,top+plotH-8,"无记录","axis-label");}
+    else{
+      var bh=plotH*nt.h/max,isFrag=!!nt.incomplete;
+      var color=isFrag?C.coral:(nt.h<5?C.coral:(nt.h<6.2?C.amber:C.night));
+      var r=el("rect",{x:cx-bw/2,y:top+plotH-bh,width:bw,height:bh,rx:5,fill:color,"class":"bar-hit",opacity:i===selectedNight?1:.55,role:"button",tabindex:"0","aria-label":nt.d+" 睡眠详情"},svg);
+      if(isFrag){r.setAttribute("fill-opacity",".22");r.setAttribute("stroke",C.coral);r.setAttribute("stroke-width","1.5");r.setAttribute("stroke-dasharray","4 3");}
+      else if(i===selectedNight){r.setAttribute("stroke",C.ink);r.setAttribute("stroke-width","1.5");}
+      if(isFrag&&i===selectedNight)r.setAttribute("stroke",C.ink);
+      r.addEventListener("click",function(){selectNight(i);});
+      r.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();selectNight(i);}});
+      txt(svg,cx,top+plotH-bh-6,isFrag?"不完整":nt.h.toFixed(1),"bar-value");
+    }
+    txt(svg,cx,H-10,nt.d.replace("月","/").replace("日夜",""),"bar-label");
+  });
+  el("line",{x1:left,x2:W-right,y1:top+plotH,y2:top+plotH,stroke:C.line,"stroke-width":1},svg);
+}
+function selectNight(i){
+  selectedNight=i;renderSleepBars();
+  var nt=nights[i];
+  document.getElementById("ndDate").textContent=nt.d;
+  var det=document.getElementById("nightDetail");
+  det.innerHTML="";
+  if(nt.missing){document.getElementById("ndHours").textContent="没有记录";return;}
+  if(nt.incomplete){
+    document.getElementById("ndHours").textContent="仅剩 "+nt.start+"–"+nt.end+" · "+nt.frag;
+    [["状态","不完整",""],["片段",nt.start+"–"+nt.end,""],["时长",nt.frag,""],["统计","已剔除",""]].forEach(function(it){
+      var d=document.createElement("div");d.className="nd-item";d.innerHTML='<div class="nd-k">'+it[0]+'</div><div class="nd-v">'+it[1]+"<small>"+it[2]+"</small></div>";det.appendChild(d);
+    });
+    return;
+  }
+  document.getElementById("ndHours").textContent=nt.start+" 睡 → "+nt.end+" 醒 · "+fmtH(nt.h);
+  var items=nt.core?[
+    ["深睡",nt.deep," 分钟",nt.deepCaption||""],
+    ["核心睡眠",nt.core,"",""],
+    ["REM 睡眠",nt.rem,"",""],
+    ["夜里醒来",nt.wakes==null?"—":nt.wakes,nt.wakes==null?"":" 次","效率 "+nt.eff+"%"]
+  ]:[
+    ["深睡",nt.deep==null?"—":nt.deep,nt.deep==null?"":" 分钟",""],
+    ["效率",nt.eff==null?"—":nt.eff,nt.eff==null?"":"%",""],
+    ["质量分",nt.score==null?"—":nt.score,nt.score==null?"":" 分",""],
+    ["夜里醒来",nt.wakes==null?"—":nt.wakes,nt.wakes==null?"":" 次",""]
+  ];
+  items.forEach(function(it){
+    var d=document.createElement("div");d.className="nd-item";
+    d.innerHTML='<div class="nd-k">'+it[0]+'</div><div class="nd-v">'+it[1]+"<small>"+it[2]+'</small></div>'+(it[3]?'<div class="nd-k">'+it[3]+"</div>":"");
+    det.appendChild(d);
+  });
+}
+(function(){
+  var box=document.getElementById("sleepGantt");
+  var W=820,rowH=25,top=22,bottom=4,left=74,right=14,H=top+rowH*nights.length+bottom;
+  var svg=el("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"每晚入睡与起床时间"},box);
+  function x(h){return left+(W-left-right)*h/12;}
+  [0,2,4,6,8,10,12].forEach(function(hh){el("line",{x1:x(hh),x2:x(hh),y1:top-6,y2:top+rowH*nights.length,stroke:C.line,"stroke-width":1},svg);txt(svg,x(hh),12,hh+":00","axis-label");});
+  nights.forEach(function(nt,i){
+    var y=top+rowH*i+rowH/2;
+    txt(svg,left-8,y+4,nt.d.replace("夜",""),"bar-label","end");
+    if(nt.missing){txt(svg,left+8,y+4,"没戴表，无记录","axis-label","start");return;}
+    if(nt.incomplete){
+      var fs=nt.start.split(":"),fe=nt.end.split(":");var fsh=+fs[0]+(+fs[1])/60,feh=+fe[0]+(+fe[1])/60;
+      txt(svg,left+8,y+4,"记录不完整","axis-label","start");
+      el("rect",{x:x(fsh),y:y-6,width:Math.max(6,x(feh)-x(fsh)),height:12,rx:6,fill:C.coral,"fill-opacity":.3,stroke:C.coral,"stroke-width":1.5,"stroke-dasharray":"4 3"},svg);
+      txt(svg,x(feh)+7,y+4,nt.start+"–"+nt.end,"axis-label","start");return;
+    }
+    var s=nt.start.split(":"),e=nt.end.split(":");var sh=+s[0]+(+s[1])/60,eh=+e[0]+(+e[1])/60;if(sh>12)sh-=24;
+    var color=nt.h<5?C.coral:C.night;
+    el("rect",{x:x(sh),y:y-6,width:Math.max(6,x(eh)-x(sh)),height:12,rx:6,fill:color,opacity:.85},svg);
+    txt(svg,x(eh)+7,y+4,nt.end,"axis-label","start");
+  });
+})();
+var stepDays=[["10/26",8005],["10/27",4084],["10/28",976],["10/29",486],["10/30",3304],["10/31",2142],["11/1",6031],["11/2",9713],["11/3",9894],["11/4",7593],["11/5",5025],["11/6",2991],["11/7",5051],["11/8",9002],["11/9",10664],["11/10",10587],["11/11",5189],["11/12",3192],["11/13",5699],["11/14",5419],["11/15",6571],["11/16",2294],["11/17",2078],["11/18",6161],["11/19",4830],["11/20",11799],["11/21",5491],["11/22",7437],["11/23",3941],["11/24",3175],["11/25",5460],["11/26",3593],["11/27",9519],["11/28",3869],["11/29",116,true],["11/30",3175],["12/1",4793],["12/2",6105],["12/3",2461],["12/4",3113],["12/5",8271],["12/6",11291],["12/7",1194],["12/8",5926],["12/9",3157]];
+(function(){
+  var box=document.getElementById("stepBars");var W=820,H=250,top=28,bottom=30,left=8,right=8,plotW=W-left-right,plotH=H-top-bottom,max=12000;
+  var svg=el("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"每天步数"},box);
+  var yT=top+plotH*(1-7000/max);
+  el("line",{x1:left,x2:W-right,y1:yT,y2:yT,stroke:C.green,"stroke-width":1,"stroke-dasharray":"5 4",opacity:.8},svg);
+  txt(svg,W-right,yT-5,"目标 7000","axis-label","end");
+  var n=stepDays.length,slot=plotW/n,bw=Math.min(36,slot*0.62);
+  stepDays.forEach(function(d){
+    var cx=left+slot*stepDays.indexOf(d)+slot/2;var bh=plotH*d[1]/max;
+    var color=d[1]>=7000?C.green:(d[1]>=3000?C.teal:C.coral);
+    el("rect",{x:cx-bw/2,y:top+plotH-bh,width:bw,height:Math.max(2,bh),rx:5,fill:color,opacity:d[2]?.4:.9},svg);
+    txt(svg,cx,top+plotH-bh-6,d[1]>=1000?(d[1]/1000).toFixed(1)+"k":d[1],"bar-value");
+    txt(svg,cx,H-10,d[0],"bar-label");
+  });
+  el("line",{x1:left,x2:W-right,y1:top+plotH,y2:top+plotH,stroke:C.line,"stroke-width":1},svg);
+})();
+var workoutMonths=[["8 月",30,18],["9 月",23,13],["10 月",10,8]];
+(function(){
+  var box=document.getElementById("workoutBars");var W=820,H=240,top=28,bottom=30,left=8,right=8,plotW=W-left-right,plotH=H-top-bottom,max=35;
+  var svg=el("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"每月运动次数"},box);
+  var n=workoutMonths.length,slot=plotW/n,bw=Math.min(120,slot*0.5);
+  workoutMonths.forEach(function(d,i){
+    var cx=left+slot*i+slot/2,bh=plotH*d[1]/max,color=i===0?C.green:(i===1?C.teal:C.amber);
+    el("rect",{x:cx-bw/2,y:top+plotH-bh,width:bw,height:Math.max(2,bh),rx:6,fill:color,opacity:.9},svg);
+    txt(svg,cx,top+plotH-bh-8,d[1]+" 次","bar-value");
+    txt(svg,cx,H-10,d[0]+" · "+d[2]+" 天","bar-label");
+  });
+  el("line",{x1:left,x2:W-right,y1:top+plotH,y2:top+plotH,stroke:C.line,"stroke-width":1},svg);
+})();
+function lineChart(boxId,labels,values,opt){
+  var box=document.getElementById(boxId);var W=820,H=230,top=30,bottom=30,left=44,right=16,plotW=W-left-right,plotH=H-top-bottom;
+  var svg=el("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":opt.label},box);
+  function X(i){return left+plotW*i/(values.length-1);} function Y(val){return top+plotH*(1-(val-opt.min)/(opt.max-opt.min));}
+  if(opt.band){el("rect",{x:left,y:Y(opt.band[1]),width:plotW,height:Y(opt.band[0])-Y(opt.band[1]),fill:opt.bandColor,opacity:.14,rx:4},svg);txt(svg,left+4,Y(opt.band[1])-5,opt.bandLabel,"axis-label","start");}
+  opt.ticks.forEach(function(t){el("line",{x1:left,x2:W-right,y1:Y(t),y2:Y(t),stroke:C.line,"stroke-width":1,"stroke-dasharray":"2 4"},svg);txt(svg,left-7,Y(t)+4,t+opt.unit,"axis-label","end");});
+  var pts=[];values.forEach(function(val,i){if(val!=null)pts.push([X(i),Y(val),val,i]);});
+  var path="";pts.forEach(function(p,j){path+=(j===0?"M":"L")+p[0].toFixed(1)+" "+p[1].toFixed(1)+" ";});
+  el("path",{d:path,fill:"none",stroke:opt.color,"stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"},svg);
+  pts.forEach(function(p){var hot=opt.hot&&opt.hot.indexOf(p[3])>=0;el("circle",{cx:p[0],cy:p[1],r:hot?6:4,fill:hot?C.coral:opt.color,stroke:v("--card"),"stroke-width":2},svg);if(hot||p[3]===pts[pts.length-1][3]||p[3]===0){txt(svg,p[0],p[1]-12,opt.fmt(p[2]),"bar-value");}});
+  labels.forEach(function(lb,i){if(i%2===0||i===labels.length-1)txt(svg,X(i),H-10,lb,"bar-label");});
+}
+var dayLabels=["10/27","10/28","10/29","10/30","10/31","11/1","11/2","11/3","11/4","11/5","11/6","11/7","11/8","11/9","11/10","11/11","11/12","11/13","11/14","11/15","11/16","11/17","11/18","11/19","11/20","11/21","11/22","11/23","11/24","11/25","11/26","11/27","11/28","11/29","11/30","12/1","12/2","12/3","12/4","12/5","12/6","12/7","12/8"];
+var tempLabels=["10/27","10/28","10/29","10/30","10/31","11/1","11/2","11/3","11/4","11/5","11/6","11/7","11/8","11/9","11/10","11/11","11/12","11/13","11/14","11/15","11/16","11/17","11/18","11/19","11/20","11/21","11/22","11/23","11/24","11/25","11/26","11/27","11/28","11/29","11/30","12/1","12/2","12/3","12/4","12/5","12/6","12/7","12/9"];
+var tempVals=[34.34,35.07,34.65,34.56,34.78,null,34.50,34.62,34.69,35.25,null,35.78,35.68,35.28,35.10,35.92,35.07,35.07,34.99,35.99,34.87,35.19,34.77,35.54,35.18,35.18,35.31,35.23,35.60,35.09,35.51,35.22,35.52,34.99,35.28,null,35.19,35.04,35.84,null,35.10,35.29,35.47];
+lineChart("tempChart",tempLabels,tempVals,{min:33.8,max:36.4,ticks:[34,35,36],unit:"℃",band:[34.5,34.8],bandColor:C.green,bandLabel:"常见区间 34.5–34.8℃",color:C.amber,hot:[11,15,19],label:"手腕温度走势",fmt:function(x){return x.toFixed(2);}});
+var rhrVals=[59,58,60,62,62,60,55,65,60,58,59,59,67,59,59,66,63,63,59,60,60,60,83,62,62,65,60,62,62,59,63,60,61,64,67,66,64,60,61,66,67,62,63];
+lineChart("rhrChart",dayLabels,rhrVals,{min:50,max:90,ticks:[60,70,80],unit:"",band:[59,65],bandColor:C.green,bandLabel:"基线 59–65",color:C.teal,hot:[12,22],label:"静息心率走势",fmt:function(x){return x+"";}});
+var metrics=[
+{name:"手腕温度",now:35.47,unit:"℃",mean:35.35,lo:35.03,hi:35.54,scaleMin:33.8,scaleMax:36.6,status:"正常",tone:"good",cap:"昨晚约 35.47℃ · 与近几晚均值约 35.35℃ 持平"},
+{name:"静息心率",pending:true,cap:"12月9日尚未同步"},
+{name:"心率变异性",pending:true,cap:"12月9日尚未同步"},
+{name:"呼吸频率",pending:true,cap:"12月9日尚未同步"},
+{name:"血氧",pending:true,cap:"12月9日尚未同步"}
+];
+(function(){
+  var wrap=document.getElementById("metricList");
+  metrics.forEach(function(m){
+    var div=document.createElement("div");div.className="metric";
+    if(m.pending){
+      div.innerHTML='<div class="m-head"><span class="m-name">'+m.name+'</span><span class="m-now">尚未同步</span><span class="m-status mid">待同步</span></div>'+
+      '<div class="range-scale" style="margin-top:6px"><span>'+m.cap+'</span></div>';
+      wrap.appendChild(div);return;
+    }
+    var pct=function(x){return ((x-m.scaleMin)/(m.scaleMax-m.scaleMin)*100).toFixed(1)+"%";};
+    div.innerHTML='<div class="m-head"><span class="m-name">'+m.name+'</span><span class="m-now">'+m.now+' <small>'+m.unit+'</small></span><span class="m-status '+m.tone+'">'+m.status+'</span></div>'+
+    '<div class="range-track"><div class="track"></div>'+(m.lo!=null?'<div class="band" style="left:'+pct(m.lo)+';width:calc('+pct(m.hi)+' - '+pct(m.lo)+')"></div>':"")+'<div class="mean-line" style="left:'+pct(m.mean)+'"></div><div class="now-dot" style="left:'+pct(m.now)+'"></div></div>'+
+    '<div class="range-scale"><span>'+m.scaleMin+'</span><span>'+m.cap+'</span><span>'+m.scaleMax+'</span></div>';
+    wrap.appendChild(div);
+  });
+})();
+selectNight(selectedNight);
+</script>
+<script>
+/* 系统主题切换时先关掉全部过渡、下一帧再恢复，避免颜色过渡一起糊 */
+(function(){
+  var mq=window.matchMedia("(prefers-color-scheme: dark)");
+  if(!mq.addEventListener)return;
+  mq.addEventListener("change",function(){
+    var st=document.createElement("style");
+    st.textContent="*,*::before,*::after{transition:none!important}";
+    document.head.appendChild(st);
+    void document.documentElement.offsetWidth;
+    requestAnimationFrame(function(){requestAnimationFrame(function(){st.remove();});});
+  });
+})();
+</script>
+</body>
+</html>
